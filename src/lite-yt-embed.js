@@ -79,7 +79,7 @@ class LiteYTEmbed extends HTMLElement {
 
         // Keep the existing Player API path for other Apple and mobile browsers,
         // and for callers requesting access to the player through [js-api].
-        this.playbackMode = isMobileSafari ? 'prepared' :
+        this.playbackMode = isMobileSafari && !this.hasAttribute('no-prepare') ? 'prepared' :
             this.hasAttribute('js-api') || navigator.vendor.includes('Apple') || navigator.userAgent.includes('Mobi') ? 'api' : 'basic';
 
         if (this.playbackMode === 'prepared') {
