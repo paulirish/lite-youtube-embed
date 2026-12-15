@@ -237,6 +237,8 @@ class LiteYTEmbed extends HTMLElement {
         if (this.classList.contains('lyt-activated')) return;
         if (this.playbackMode === 'prepared' && !this.preparedPlayer) return;
         this.classList.add('lyt-activated');
+        
+        this.videoId = this.getAttribute('videoid');
 
         if (this.playbackMode === 'prepared') {
             this.playerPromise = Promise.resolve(this.preparedPlayer);
@@ -282,6 +284,7 @@ class LiteYTEmbed extends HTMLElement {
     upgradePosterImage() {
          // Defer to reduce network contention.
         setTimeout(() => {
+            this.videoId = this.getAttribute('videoid');
             const webpUrl = `https://i.ytimg.com/vi_webp/${this.videoId}/sddefault.webp`;
             const img = new Image();
             img.fetchPriority = 'low'; // low priority to reduce network contention
