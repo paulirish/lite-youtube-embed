@@ -1,15 +1,15 @@
 # One-tap YouTube playback: evidence and open questions
 
-Last updated: 2026-11-15. This note records why the component has three playback modes and which browser decisions still need testing. A **report** below is a person's observation in an issue or PR; a **device test** is a comparison performed with a real tap in this investigation. Neither establishes behavior for every browser version.
+Last updated: 2026-12-14. This note records why the component has three playback modes and which browser decisions still need testing. A **report** below is a person's observation in an issue or PR; a **device test** is a comparison performed with a real tap in this investigation. Neither establishes behavior for every browser version.
 
-## Current implementation on `safari-preloaded-iframe`
+## Current implementation
 
 The mode is selected in [`connectedCallback`](src/lite-yt-embed.js). The browser check is a heuristic, not a guarantee about playback capability.
 
 | Mode | Default selection | What happens on tap |
 | --- | --- | --- |
-| `basic` | Browsers outside the following checks, including desktop Chrome | Create a YouTube iframe with `autoplay=1` after the tap. |
-| `api` | Apple browsers other than detected mobile Safari, or a user agent containing `Mobi`; also explicit `js-api` outside mobile Safari | Load the YouTube IFrame Player API, create its iframe after the tap, and call `playVideo()` on player readiness. |
+| `basic` | Browsers outside the following checks, including desktop and mobile Chrome/Firefox | Create a YouTube iframe with `autoplay=1` after the tap. |
+| `api` | Apple browsers other than detected mobile Safari, or explicit `js-api` outside mobile Safari | Load the YouTube IFrame Player API, create its iframe after the tap, and call `playVideo()` on player readiness. |
 | `prepared` | Detected iPhone/iPad Safari: Apple vendor, no `CriOS`/`FxiOS`/`EdgiOS`, and an `iP…` platform or touch-capable `MacIntel` | Load a YouTube iframe and the API before the tap, keep the poster inert until `onReady`, then call `playVideo()` on the already loaded player. |
 
 `prepared` is an API-based mode, so “API versus prepared” is a timing distinction, not a choice between using and avoiding the API. If preparation fails or times out, the component removes the early iframe and falls back to `basic`, or `api` when `js-api` was requested. The public `getYTPlayer()` / `js-api` use case remains separate from automatic browser compatibility; see [`src/lite-yt-embed.js`](src/lite-yt-embed.js) and the [`js-api` documentation](readme.md#access-the-youtube-iframe-player-api). The early iframe loads YouTube before any interaction on mobile Safari, with loading and privacy costs described in the [README](readme.md#one-tap-playback-in-safari-on-iphone-and-ipad).
@@ -43,12 +43,14 @@ The desktop Safari tester described the browser as the latest release, but did n
 | Same desktop Safari | Forced `api` | Played with sound from one poster click. |
 | Same desktop Safari | Forced `prepared` | Played with sound from one poster click. |
 | Same desktop Safari | Current default (`api`) | Played with sound from one poster click. |
+| Android Chrome (2026-12-14) | Forced `basic` and `api` | Both played with sound from one poster tap; no stalls or bugs observed. |
+| Android Firefox (2026-12-14) | Forced `basic` and `api` | Both played with sound from one poster tap; no stalls or bugs observed. |
 
-These are physical-device observations reported by the testers rather than measured with in-frame media instrumentation. The Pixel comparison shows that `basic` *can* work on this phone; one phone does not overturn older Android failure reports. The desktop Safari comparison supports keeping `api` as that browser's default: it succeeded where `basic` failed, while `prepared` also succeeded but loaded YouTube before the click. It does not establish behavior for every Safari version. Desktop Chrome selected `basic` in a local check, but audible playback was not independently verified in this round. No contemporary iPhone Safari A/B test has been completed. The [WebKit change](https://github.com/WebKit/WebKit/commit/21a364afcaee057528c71ae022e8140e5882c414) discussed during the pre-update iPad experiments is consistent with a cross-origin gesture propagation problem, but it does not prove the precise cause on either tested iPadOS version.
+These are physical-device observations reported by the testers rather than measured with in-frame media instrumentation. The Pixel and 2026-12-14 Android Chrome/Firefox comparisons show that `basic` works on modern Android browsers without needing the YouTube Player API. The desktop Safari comparison supports keeping `api` as that browser's default: it succeeded where `basic` failed, while `prepared` also succeeded but loaded YouTube before the click. It does not establish behavior for every Safari version. Desktop Chrome selected `basic` in a local check, but audible playback was not independently verified in this round. No contemporary iPhone Safari A/B test has been completed. The [WebKit change](https://github.com/WebKit/WebKit/commit/21a364afcaee057528c71ae022e8140e5882c414) discussed during the pre-update iPad experiments is consistent with a cross-origin gesture propagation problem, but it does not prove the precise cause on either tested iPadOS version.
 
 ## Next decisions and tests
 
 1. Keep `api` as the desktop Safari default based on the comparison above. If revisiting that default, repeat [`testpage/autoplay-modes.html`](testpage/autoplay-modes.html) on other Safari versions and record the versions.
-2. Repeat `basic` versus `api` on more current Android devices and browsers, especially Firefox, and capture failures as well as successes. The Pixel result and [issue #200](https://github.com/paulirish/lite-youtube-embed/issues/200) make the broad `Mobi` default worth revisiting.
+2. Dropped the broad `Mobi` user-agent check from `api` mode (resolving [issue #200](https://github.com/paulirish/lite-youtube-embed/issues/200)) after confirming `basic` works with sound on Android Chrome and Firefox.
 3. Test current iPhone Safari with `basic`, `api`, and `prepared`. The current prepared check covers iPhone, but this investigation directly verified an iPad only.
 4. When changing a default, distinguish the playback result from the cost of preparation: `prepared` starts loading YouTube before a visitor chooses to play, whereas `basic` and `api` defer that work until interaction. Keep the documented `js-api` contract even if a browser no longer selects `api` automatically. See [`src/lite-yt-embed.js`](src/lite-yt-embed.js) and the [README](readme.md#one-tap-playback-in-safari-on-iphone-and-ipad).
