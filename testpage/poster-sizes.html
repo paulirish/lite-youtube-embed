@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Poster image by element size</title>
+  <link rel="stylesheet" href="../src/lite-yt-embed.css">
+  <script src="../src/lite-yt-embed.js" defer></script>
+  <style>
+    body { font: 1rem/1.5 system-ui; max-width: 1300px; margin: 1rem auto; padding: 0 1rem; }
+    section { margin-block: 2rem; }
+    lite-youtube { max-width: none; }
+    output { display: block; font: .85rem ui-monospace, monospace; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Poster image by element size</h1>
+  <p>Each embed paints <code>hqdefault.jpg</code> first, then upgrades based on its rendered width × devicePixelRatio (<span id="dpr"></span>).</p>
+  <!-- goiWrNiaT0I has every size. lXMskKTw3Bc has no maxresdefault. lQKdEdzHnfU has no sddefault. -->
+  <section style="width: 300px"><lite-youtube videoid="goiWrNiaT0I"></lite-youtube><output></output></section>
+  <section style="width: 600px"><lite-youtube videoid="goiWrNiaT0I"></lite-youtube><output></output></section>
+  <section style="width: 1200px"><lite-youtube videoid="goiWrNiaT0I"></lite-youtube><output></output></section>
+  <section style="width: 1200px"><lite-youtube videoid="lXMskKTw3Bc"></lite-youtube><output></output></section>
+  <section style="width: 1200px"><lite-youtube videoid="lQKdEdzHnfU"></lite-youtube><output></output></section>
+  <script>
+    document.querySelector('#dpr').textContent = devicePixelRatio;
+    customElements.whenDefined('lite-youtube').then(() => {
+      for (const section of document.querySelectorAll('section')) {
+        const embed = section.querySelector('lite-youtube');
+        const output = section.querySelector('output');
+        const report = () => {
+          const url = embed.style.backgroundImage.match(/vi\/[^/]+\/([^"]+)/)?.[1];
+          output.textContent = `${section.style.width} wide: ${url}`;
+        };
+        report();
+        new MutationObserver(report).observe(embed, { attributes: true, attributeFilter: ['style'] });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -56,6 +56,11 @@ All this means, it'd be very reasonable and efficient to try first for the `maxr
 
 In lite-youtube-embed's case though, we'll default to trying the `sddefault.webp` first, as that resolution is plenty for our uses.
 
+**Update (Dec 2026):** we're back on JPG, and picking the size based on the element's rendered width.
+
+- YT's WebP thumbnails look noticeably worse than the JPGs at the same resolution (#216, and [yt-dlp#11242](https://github.com/yt-dlp/yt-dlp/issues/11242)). Also, [cdwm's measurements](https://github.com/paulirish/lite-youtube-embed/issues/187) found `sddefault.webp` is usually *bigger* than `hqdefault.jpg` anyway.
+- `hqdefault.jpg` is always painted first (it's the only one that's always there). Then a `ResizeObserver` gives us the rendered width (no forced layout), and if width × DPR is over 480 we upgrade to `sddefault.jpg`, and over 640 we try `maxresdefault.jpg` (with `sddefault.jpg` in parallel as a fallback).
+
 ## The best poster image for your video
 
 See https://paulirish.github.io/lite-youtube-embed/testpage/poster-image-availability.html

@@ -273,30 +273,44 @@ class LiteYTEmbed extends HTMLElement {
 
     /**
      * In the spirit of the `lowsrc` attribute and progressive JPEGs, we'll upgrade the reliable
-     * poster image to a higher resolution one, if it's available.
-     * Interestingly this sddefault webp is often smaller in filesize, but we will still attempt it second
-     * because getting _an_ image in front of the user if our first priority.
+     * poster image to a higher resolution one, if it's available and the element is big enough to use it.
+     * hqdefault is the only size that always exists, so it's painted first and we upgrade from there.
+     * JPGs rather than WebP, as YouTube's WebP thumbnails look worse at the same resolution. (#216)
      *
      * See https://github.com/paulirish/lite-youtube-embed/blob/main/youtube-thumbnail-urls.md for more details
      */
     upgradePosterImage() {
-         // Defer to reduce network contention.
-        setTimeout(() => {
-            const webpUrl = `https://i.ytimg.com/vi_webp/${this.videoId}/sddefault.webp`;
-            const img = new Image();
-            img.fetchPriority = 'low'; // low priority to reduce network contention
-            img.referrerpolicy = 'origin'; // Not 100% sure it's needed, but https://github.com/ampproject/amphtml/pull/3940
-            img.src = webpUrl;
-            img.onload = e => {
-                // A pretty ugly hack since onerror won't fire on YouTube image 404. This is (probably) due to
-                // Youtube's style of returning data even with a 404 status. That data is a 120x90 placeholder image.
-                // … per "annoying yt 404 behavior" in the .md
-                const noAvailablePoster = e.target.naturalHeight == 90 && e.target.naturalWidth == 120;
-                if (noAvailablePoster) return;
+        // ResizeObserver hands us the rendered size after layout (and before paint),
+        // so we pick a size without forcing a synchronous layout.
+        const observer = new ResizeObserver(([entry]) => {
+            const width = entry.contentRect.width * window.devicePixelRatio;
+            if (!width) return; // Not rendered yet (display:none, etc). Wait for a real size.
+            observer.disconnect();
 
-                this.style.backgroundImage = `url("${webpUrl}")`;
-            }
-        }, 100);
+            // Usable widths, once `background-size: cover` crops the letterboxing baked into the 4:3 sizes:
+            //   maxresdefault: 1280px, sddefault: 640px, hqdefault: 480px
+            const sizes = width > 640 ? ['maxresdefault', 'sddefault'] : width > 480 ? ['sddefault'] : [];
+            // Fetch candidates in parallel and apply the biggest one that's actually available.
+            let appliedIndex = sizes.length;
+            sizes.forEach((size, i) => {
+                const url = `https://i.ytimg.com/vi/${this.videoId}/${size}.jpg`;
+                const img = new Image();
+                img.fetchPriority = 'low'; // Don't compete with hqdefault, which is what LCP sees.
+                img.referrerpolicy = 'origin'; // Not 100% sure it's needed, but https://github.com/ampproject/amphtml/pull/3940
+                img.src = url;
+                img.onload = e => {
+                    // A pretty ugly hack since onerror won't fire on YouTube image 404. This is (probably) due to
+                    // Youtube's style of returning data even with a 404 status. That data is a 120x90 placeholder image.
+                    // … per "annoying yt 404 behavior" in the .md
+                    const noAvailablePoster = e.target.naturalHeight == 90 && e.target.naturalWidth == 120;
+                    if (noAvailablePoster || i > appliedIndex) return;
+
+                    appliedIndex = i;
+                    this.style.backgroundImage = `url("${url}")`;
+                };
+            });
+        });
+        observer.observe(this);
     }
 }
 // Register custom element

@@ -67,8 +67,9 @@
         if (noAvailableThumbnail) return;
 
         bestEl.loaded = bestEl.loaded ?? [];
-        const formatIndex = { webp: 100, jpg: 110 }[format];
-        const sum = formatIndex + sizeIndex;
+        // Resolution first. At the same resolution, jpg looks better than YT's webp (#216)
+        const formatIndex = { jpg: 0, webp: 1 }[format];
+        const sum = sizeIndex * 10 + formatIndex;
         bestEl.loaded.push({ sum, format, sizeIndex });
         bestEl.loaded.sort((a, b) => a.sum - b.sum);
         const bestObj = bestEl.loaded.at(0);
