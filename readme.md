@@ -77,6 +77,12 @@ player.seekTo(15); // jump to 15 seconds
 
 Safari on iOS/iPadOS blocks audible playback when the YouTube iframe is created after a tap. To make one-tap playback work with sound, `lite-youtube` automatically prepares the hidden iframe and IFrame Player API ahead of time on iPhone and iPad Safari (trading off some of its usual loading and privacy benefits on those devices).
 
+To defer the player iframe and API until a tap or a call to `getYTPlayer()`, add `no-prepare` to the embed. Visitors on iPhone and iPad Safari may need a second tap to start playback. Poster images and preconnect hints are unaffected.
+
+```html
+<lite-youtube videoid="goiWrNiaT0I" no-prepare></lite-youtube>
+```
+
 See [autoplay.md](autoplay.md) for the browser test matrix, history, and [comparison test page](https://paulirish.github.io/lite-youtube-embed/testpage/autoplay-modes.html).
 
 ## Add a video title
